@@ -233,6 +233,7 @@ class Project extends HXProject
 				for (lib in feature.haxelibs)
 					addHaxelib(lib);
 
+        addHaxelib("hxflac");
 		if (target == Platform.ANDROID) addHaxelib("android-manager");
 		if (target == Platform.IOS) addHaxelib("extension-iostools");
 		if (isMobile()) addHaxelib("extension-haptics");
