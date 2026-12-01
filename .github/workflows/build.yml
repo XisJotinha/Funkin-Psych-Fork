@@ -589,7 +589,12 @@ jobs:
             printf '!<arch>\n' > "$LUA/iPhone/libluajit.iphoneos-64.a"
             printf '!<arch>\n' > "$LUA/iPhone/libluajit.iphonesim-64.a"
           fi
-
+          
+      - name: Debug Iris
+        run: |
+          haxelib libpath hscript-iris || true
+          find .haxelib/hscript-iris -maxdepth 3 | head -n 40 || true
+          find .haxelib -name Iris.hx | head -n 10 || true  
       - name: Compile
         if: matrix.target != 'ios'
         env:
