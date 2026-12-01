@@ -102,6 +102,26 @@ import states.TitleState;
 	public var thrBundleSplit:Bool = false;
 	public var runSplitCharts:Bool = false;
 	public var singPoseLength:String = 'BPM Based';
+    public var hapticsMode:String = 'All';
+    public var hapticsIntensity:Float = 1;
+    public var screenStyle:String = 'Full';
+    public var screenStyleVersion:Int = 1;
+    public var fpsStyle:String = 'Simple';
+    public var fpsRework:String = 'Default';
+    public var nativeOptimizations:Bool = true;
+    public var pinBigCores:Bool = false;
+    public var storageType:String = 'Data';
+    public var pauseChartEditor:Bool = true;
+    public var pauseButtonInvisible:Bool = false;
+
+    public var hitboxMode:String = 'Hitbox';
+    public var hitboxStyle:String = 'Gradient';
+    public var hitboxColors:String = 'Arrows';
+    public var hitboxRGB:Array<FlxColor> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
+    public var hitboxImageFit:String = 'Fill';
+    public var hitboxImageTint:Bool = true;
+    public var hitboxInvisible:Bool = false;
+    public var hitboxOpacity:Float = 0.6;	
 }
 
 class ClientPrefs {
