@@ -1,6 +1,10 @@
 package;
 
-import funkin.util.debug.FPSCounter;
+#if android
+import android.content.Context;
+#end
+
+import debug.FPSCounter;
 
 import flixel.graphics.FlxGraphic;
 import flixel.FlxGame;
@@ -12,51 +16,25 @@ import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.display.StageScaleMode;
 import lime.app.Application;
-import funkin.ui.title.TitleState;
+import lime.graphics.RenderContext;
+import haxe.Timer;
+import states.TitleState;
 
+#if HSCRIPT_ALLOWED
+import crowplexus.iris.Iris;
+import psychlua.HScript.HScriptInfos;
+#end
 
 #if (linux || mac)
 import lime.graphics.Image;
 #end
 
 #if desktop
-import funkin.audio.ALSoftConfig; // Just to make sure DCE doesn't remove this, since it's not directly referenced anywhere else.
+import backend.ALSoftConfig; // Just to make sure DCE doesn't remove this, since it's not directly referenced anywhere else.
 #end
 
-//crash handler stuff
-#if CRASH_HANDLER
-import openfl.events.UncaughtErrorEvent;
-import haxe.CallStack;
-import haxe.io.Path;
-#end
 
-import funkin.save.Highscore;
-import funkin.save.Save;
-import funkin.input.Controls;
-import funkin.util.CoolUtil;
-import funkin.modding.Mods;
-import funkin.play.PlayState;
-import flixel.FlxG;
-import flixel.util.FlxColor;
-
-#if DISCORD_ALLOWED
-import funkin.api.discord.Discord;
-#end
-
-#if ACHIEVEMENTS_ALLOWED
-import funkin.data.achievements.Achievements;
-#end
-
-#if LUA_ALLOWED
-import llua.Lua;
-#end
-
-#if sys
-import sys.FileSystem;
-import sys.io.File;
-#end
-
-using StringTools;
+import backend.Highscore;
 
 // NATIVE API STUFF, YOU CAN IGNORE THIS AND SCROLL //
 #if (linux && !debug)
@@ -65,7 +43,6 @@ using StringTools;
 #end
 
 // // // // // // // // //
-@:buildXml('<files id="haxe"><compilerflag value="/bigobj" if="windows" unless="mingw" /></files><files id="__main__"><compilerflag value="/bigobj" if="windows" unless="mingw" /></files>')
 class Main extends Sprite
 {
 	public static final game = {
@@ -91,13 +68,14 @@ class Main extends Sprite
 		super();
 
 		#if (cpp && windows)
-		funkin.util.Native.fixScaling();
+		backend.Native.fixScaling();
 		#end
 
 		// Credits to MAJigsaw77 (he's the og author for this code)
-		#if mobile
-		funkin.mobile.storage.StorageUtil.applyGameDir();
-		funkin.mobile.native.NativeCrash.install();
+		#if android
+		Sys.setCwd(Path.addTrailingSlash(Context.getExternalFilesDir()));
+		#elseif ios
+		Sys.setCwd(lime.system.System.applicationStorageDirectory);
 		#end
 		#if VIDEOS_ALLOWED
 		hxvlc.util.Handle.init(#if (hxvlc >= "1.8.0")  ['--no-lua'] #end);
@@ -107,41 +85,85 @@ class Main extends Sprite
 		Mods.pushGlobalMods();
 		#end
 		Mods.loadTopMod();
-		#if POLYMOD_ALLOWED
-		funkin.modding.PolymodHandler.loadEnabledMods();
-		#end
-		#if CPPIA_ALLOWED
-		funkin.scripting.cppia.CppiaHandler.reloadGlobal();
-		#end
 
 		FlxG.save.bind('funkin', CoolUtil.getSavePath());
-		Save.init();
+		CoolUtil.grabOldScores();
 		Highscore.load();
 
-		#if LUA_ALLOWED Lua.set_callbacks_function(cpp.Callable.fromStaticFunction(funkin.scripting.luascript.CallbackHandler.call)); #end
-		Controls.instance = new Controls();
-		Save.loadDefaultKeys();
-		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
-		var initialState:Class<FlxState> = cast game.initialState;
-		#if mobile
-		if (funkin.mobile.storage.CopyState.needsCopy())
-			initialState = funkin.mobile.storage.CopyState;
-		#end
-		addChild(new FlxGame(game.width, game.height, initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
-		funkin.ui.haxeui.EditorUI.init();
-		#if mobile
-		funkin.mobile.input.TouchInput.init();
-		funkin.mobile.input.TouchCursor.init();
-		funkin.mobile.native.NativeCrash.reportPrevious();
+		#if HSCRIPT_ALLOWED
+		Iris.warn = function(x, ?pos:haxe.PosInfos) {
+			Iris.logLevel(WARN, x, pos);
+			var newPos:HScriptInfos = cast pos;
+			if (newPos.showLine == null) newPos.showLine = true;
+			var msgInfo:String = (newPos.funcName != null ? '(${newPos.funcName}) - ' : '')  + '${newPos.fileName}:';
+			#if LUA_ALLOWED
+			if (newPos.isLua == true) {
+				msgInfo += 'HScript:';
+				newPos.showLine = false;
+			}
+			#end
+			if (newPos.showLine == true) {
+				msgInfo += '${newPos.lineNumber}:';
+			}
+			msgInfo += ' $x';
+			if (PlayState.instance != null)
+				PlayState.instance.addTextToDebug('WARNING: $msgInfo', FlxColor.YELLOW);
+		}
+		Iris.error = function(x, ?pos:haxe.PosInfos) {
+			Iris.logLevel(ERROR, x, pos);
+			var newPos:HScriptInfos = cast pos;
+			if (newPos.showLine == null) newPos.showLine = true;
+			var msgInfo:String = (newPos.funcName != null ? '(${newPos.funcName}) - ' : '')  + '${newPos.fileName}:';
+			#if LUA_ALLOWED
+			if (newPos.isLua == true) {
+				msgInfo += 'HScript:';
+				newPos.showLine = false;
+			}
+			#end
+			if (newPos.showLine == true) {
+				msgInfo += '${newPos.lineNumber}:';
+			}
+			msgInfo += ' $x';
+			if (PlayState.instance != null)
+				PlayState.instance.addTextToDebug('ERROR: $msgInfo', FlxColor.RED);
+		}
+		Iris.fatal = function(x, ?pos:haxe.PosInfos) {
+			Iris.logLevel(FATAL, x, pos);
+			var newPos:HScriptInfos = cast pos;
+			if (newPos.showLine == null) newPos.showLine = true;
+			var msgInfo:String = (newPos.funcName != null ? '(${newPos.funcName}) - ' : '')  + '${newPos.fileName}:';
+			#if LUA_ALLOWED
+			if (newPos.isLua == true) {
+				msgInfo += 'HScript:';
+				newPos.showLine = false;
+			}
+			#end
+			if (newPos.showLine == true) {
+				msgInfo += '${newPos.lineNumber}:';
+			}
+			msgInfo += ' $x';
+			if (PlayState.instance != null)
+				PlayState.instance.addTextToDebug('FATAL: $msgInfo', 0xFFBB0000);
+		}
 		#end
 
-		FlxG.signals.postStateSwitch.addOnce(() -> funkin.switchgame.SwitchGame.playIntro());
-		fpsVar = new FPSCounter(10, 3, 0xFFFFFF, Save.data.fpsStyle);
+		#if LUA_ALLOWED Lua.set_callbacks_function(cpp.Callable.fromStaticFunction(psychlua.CallbackHandler.call)); #end
+		Controls.instance = new Controls();
+		ClientPrefs.loadDefaultKeys();
+		var thr = new ThrGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen);
+		// openfl hit tests the whole camera canvas through cairo on every single mouse move event. flixel only listens on the stage anyways so just turn it off
+		thr.mouseEnabled = thr.mouseChildren = false;
+		addChild(thr);
+		Lib.current.stage.window.onRender.add(ThrGame.moreFrames, false, -1000); // after openfl's own render
+
+		#if !mobile
+		fpsVar = new FPSCounter(10, 3, 0xFFFFFF);
 		addChild(fpsVar);
 		Lib.current.stage.align = "tl";
 		Lib.current.stage.scaleMode = StageScaleMode.NO_SCALE;
-		#if mobile
-		scaleFPSCounter();
+		if(fpsVar != null) {
+			fpsVar.visible = ClientPrefs.data.showFPS;
+		}
 		#end
 
 		#if (linux || mac) // fix the app icon not showing up on the Linux Panel / Mac Dock
@@ -157,20 +179,15 @@ class Main extends Sprite
 		FlxG.fixedTimestep = false;
 		FlxG.game.focusLostFramerate = 60;
 		FlxG.keys.preventDefaultKeys = [TAB];
+		FlxG.mouse.useSystemCursor = true;
 		
 		#if CRASH_HANDLER
-		Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onCrash);
-		#if cpp
-		untyped __global__.__hxcpp_set_critical_error_handler(onCriticalError);
-		#end
+		utils.CrashHandler.init();
+		utils.CrashHandler.startWatching();
 		#end
 
 		#if DISCORD_ALLOWED
 		DiscordClient.prepare();
-		#end
-
-		#if android
-		funkin.api.playgames.PlayGames.init();
 		#end
 
 		// shader coords fix
@@ -184,23 +201,8 @@ class Main extends Sprite
 
 			if (FlxG.game != null)
 			resetSpriteCache(FlxG.game);
-
-			#if mobile
-			scaleFPSCounter();
-			#end
 		});
 	}
-
-	#if mobile
-	static function scaleFPSCounter():Void
-	{
-		if (fpsVar == null || FlxG.scaleMode == null) return;
-		var scale:Float = Math.max(1, Math.min(FlxG.scaleMode.scale.x, FlxG.scaleMode.scale.y));
-		fpsVar.scaleX = fpsVar.scaleY = scale;
-		fpsVar.x = FlxG.game.x + 10 * scale;
-		fpsVar.y = FlxG.game.y + 3 * scale;
-	}
-	#end
 
 	static function resetSpriteCache(sprite:Sprite):Void {
 		@:privateAccess {
@@ -209,60 +211,56 @@ class Main extends Sprite
 		}
 	}
 
-	// Code was entirely made by sqirra-rng for their fnf engine named "Izzy Engine", big props to them!!!
-	// very cool person for real they don't get enough credit for their work
-	#if (CRASH_HANDLER && cpp)
-	static function onCriticalError(message:Dynamic):Void
+}
+
+// lime can't tick faster than once per ms (frame timer is whole ms), so uncapped does the rest by hand
+class ThrGame extends FlxGame
+{
+	var lastStamp:Float = -1;
+
+	public static function moreFrames(ctx:RenderContext)
 	{
-		throw Std.string(message);
-	}
-	#end
+		// stage drops to 60 when the window loses focus, leave that alone
+		if (!ClientPrefs.data.uncappedFramerate || FlxG.stage.frameRate < 1000) return;
 
-	#if CRASH_HANDLER
-	function onCrash(e:UncaughtErrorEvent):Void
-	{
-		var errMsg:String = "";
-		var path:String;
-		var callStack:Array<StackItem> = CallStack.exceptionStack(true);
-		var dateNow:String = Date.now().toString();
-
-		dateNow = dateNow.replace(" ", "_");
-		dateNow = dateNow.replace(":", "'");
-
-		path = "./crash/" + "PsychEngine_" + dateNow + ".txt";
-
-		for (stackItem in callStack)
-		{
-			switch (stackItem)
-			{
-				case FilePos(s, file, line, column):
-					errMsg += file + " (line " + line + ")\n";
-				default:
-					Sys.println(stackItem);
+		@:privateAccess {
+			var win = FlxG.stage.window;
+			var end = Timer.stamp() + 0.0009;
+			// openfl's frame is drawn but not flipped yet, flip it and keep going until lime wants its turn back
+			while (Timer.stamp() < end && !win.onRender.canceled) {
+				win.__backend.contextFlip();
+				win.__backend.render();
+				FlxG.stage.__onLimeRender(ctx);
 			}
 		}
-
-		errMsg += "\nUncaught Error: " + e.error;
-		// remove if you're modding and want the crash log message to contain the link
-		// please remember to actually modify the link for the github page to report the issues to.
-		#if officialBuild
-		errMsg += "\nPlease report this error to the GitHub page: https://github.com/ShadowMario/FNF-PsychEngine";
-		#end
-		errMsg += "\n\n> Crash Handler written by: sqirra-rng";
-
-		if (!FileSystem.exists("./crash/"))
-			FileSystem.createDirectory("./crash/");
-
-		File.saveContent(path, errMsg + "\n");
-
-		Sys.println(errMsg);
-		Sys.println("Crash dump saved in " + Path.normalize(path));
-
-		Application.current.window.alert(errMsg, "Error!");
-		#if DISCORD_ALLOWED
-		DiscordClient.shutdown();
-		#end
-		Sys.exit(1);
 	}
-	#end
+
+	// same as flixel's but with the real timer, getTimer is whole ms so elapsed would be 0 most frames past 1000fps
+	override function __enterFrame(deltaTime:Float):Void
+	{
+		var now = Timer.stamp();
+		if (lastStamp < 0) lastStamp = now;
+		var dtMS:Float = (now - lastStamp) * 1000.0; // flxgame.update expects milliseconds
+		lastStamp = now;
+
+		ticks = getTicks();
+
+		#if FLX_SOUND_TRAY
+		if (soundTray != null && soundTray.active)
+			soundTray.update(dtMS);
+		#end
+
+		if (_lostFocus && FlxG.autoPause) return;
+
+		if (FlxG.vcr.paused)
+		{
+			if (FlxG.vcr.stepRequested)
+				FlxG.vcr.stepRequested = false;
+			else if (_nextState == null)
+				return;
+		}
+
+		update(dtMS);
+		draw();
+	}
 }

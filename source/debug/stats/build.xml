@@ -1,0 +1,14 @@
+<xml>
+  <set name="SYSSTATS_DIR" value="${this_dir}" />
+  <files id="sysstats" dir="${SYSSTATS_DIR}">
+    <file name="sysstats.cpp" if="windows" />
+  </files>
+  <target id="haxe">
+    <files id="sysstats" if="windows" />
+    <lib name="pdh.lib" if="windows" />
+    <lib name="psapi.lib" if="windows" />
+    <lib name="ole32.lib" if="windows" />
+    <lib name="oleaut32.lib" if="windows" />
+    <lib name="wbemuuid.lib" if="windows" />
+  </target>
+</xml>
