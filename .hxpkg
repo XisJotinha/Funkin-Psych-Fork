@@ -9,8 +9,8 @@
 			},
 			{
 				"name": "lime",
-				"link": "https://github.com/BrenninhoTools/lime",
-				"branch": "51ad58d52a30ce08214dbe9d8f4df16efa54ae56"
+				"link": "https://github.com/FunkinCrew/lime",
+				"branch": "268dacfb2609766e14bef9ea5b669e91501852d2"
 			},
 			{
 				"name": "hxp",
@@ -19,18 +19,18 @@
 			},
 			{
 				"name": "openfl",
-				"link": "https://github.com/BrenninhoTools/openfl",
-				"branch": "855f3b0196a72628637dee2953fb5a320d110d84"
+				"link": "https://github.com/FunkinCrew/openfl",
+				"branch": "74a51908a116d6df74be1083e219abb9fa057636"
 			},
 			{
 				"name": "flixel",
-				"link": "https://github.com/BrenninhoTools/flixel",
-				"branch": "1ad4738994eb6ca3d6a791ca0ee9653d0e7509e8"
+				"link": "https://github.com/FunkinCrew/flixel",
+				"branch": "141f23c400c0508c76d5a09a143f5ce6790f8122"
 			},
 			{
 				"name": "flixel-addons",
-				"link": "https://github.com/BrenninhoTools/flixel-addons",
-				"branch": "5643433cb824e6c82451821f446f7e2470b82127"
+				"link": "https://github.com/FunkinCrew/flixel-addons",
+				"branch": "7628435364c4a45440d1e5db656741b66a8cd2ec"
 			},
 			{
 				"name": "hscript",
@@ -43,7 +43,8 @@
 },
 {
     "name": "hxflac",
-    "version": "1.0.1"
+    "link": "https://github.com/GreenColdTea/hxflac",
+    "branch": "4b9eed55c9a8555e8219d11c3f6ad09bf470ac4e"
 },
 			{
 				"name": "tjson",
