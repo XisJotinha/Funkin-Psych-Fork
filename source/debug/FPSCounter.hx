@@ -13,6 +13,7 @@ import debug.mem.GetTotalMemory;
 **/
 class FPSCounter extends TextField
 {
+public var style:String = 'Simple';
 	/**
 		The current frame rate, expressed using frames-per-second
 	**/
